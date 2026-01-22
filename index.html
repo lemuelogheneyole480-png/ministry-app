@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Ministry Master Ultra</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2563eb">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/1063/1063376.png">
+
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root { --primary: #2563eb; --bg: #f8fafc; --card: #ffffff; --text: #1e293b; --border: #cbd5e1; --student: #8b5cf6; --success: #16a34a; --progress-bg: #e2e8f0; --timer: #ef4444; --sms: #0ea5e9; --warning: #f59e0b; }
+        
+        @media (prefers-color-scheme: dark) {
+            body:not(.light-mode) { --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --border: #334155; --progress-bg: #334155; }
+        }
+        body.dark-mode { --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --border: #334155; --progress-bg: #334155; }
+        body.light-mode { --bg: #f8fafc; --card: #ffffff; --text: #1e293b; --border: #cbd5e1; --progress-bg: #e2e8f0; }
+
+        body { font-family: -apple-system, system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 15px; padding-bottom: 100px; transition: background 0.3s; }
+        .container { width: 100%; max-width: 500px; margin: auto; }
+        
+        button { transition: all 0.1s ease; cursor: pointer; border: none; border-radius: 10px; font-weight: 700; color: white; width: 100%; padding: 12px; margin-bottom: 5px; -webkit-tap-highlight-color: transparent; }
+        button:active { transform: scale(0.96); filter: brightness(0.9); }
+        
+        .auth-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding: 10px; background: var(--card); border-radius: 12px; border: 1px solid var(--border); }
+        #loginBtn { background: var(--primary); padding: 8px 15px; width: auto; margin: 0; }
+        #logoutBtn { background: #64748b; padding: 5px 10px; font-size: 0.7rem; width: auto; margin: 0; }
+
+        .card { background: var(--card); padding: 1.2rem; border-radius: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); margin-bottom: 20px; animation: slideUp 0.5s ease-out; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        input, select, textarea { width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--text); font-size: 1rem; box-sizing: border-box; font-family: inherit; }
+        
+        .goal-container { margin-bottom: 20px; padding: 15px; background: var(--card); border-radius: 15px; border: 1px solid var(--border); }
+        .progress-track { background: var(--progress-bg); height: 12px; border-radius: 10px; margin: 10px 0; overflow: hidden; }
+        .progress-fill { background: var(--success); height: 100%; width: 0%; transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .goal-stats { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: bold; margin-bottom: 10px; }
+        .goal-quick-btns { display: flex; gap: 5px; }
+        .q-btn { padding: 5px; font-size: 0.7rem; background: var(--progress-bg); color: var(--text); flex: 1; }
+
+        .timer-display { font-size: 2.5rem; font-weight: 800; margin: 10px 0; color: var(--timer); text-align: center; font-variant-numeric: tabular-nums; }
+        .timer-controls { display: flex; gap: 10px; margin-bottom: 15px; }
+
+        .summary-card { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: var(--primary); color: white; padding: 1.2rem; border-radius: 15px; margin-bottom: 10px; text-align: center; }
+        
+        .chart-container { display: flex; align-items: flex-end; justify-content: space-between; height: 100px; padding: 10px 0; border-bottom: 2px solid var(--border); margin-bottom: 20px; }
+        .chart-bar { width: 6%; background: var(--primary); border-radius: 4px 4px 0 0; transition: height 0.5s ease; min-height: 2px; }
+
+        #activityNudge { display: none; background: var(--warning); color: white; padding: 10px; border-radius: 10px; text-align: center; font-weight: bold; margin-bottom: 15px; font-size: 0.85rem; }
+
+        .nav-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: var(--card); display: flex; justify-content: space-around; padding: 12px 0; padding-bottom: calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); z-index: 1000; }
+        .nav-btn { background: none; color: #64748b; font-size: 0.7rem; display: flex; flex-direction: column; align-items: center; width: 25%; margin: 0; padding: 0; border: none; }
+        .nav-btn.active { color: var(--primary); }
+        
+        .page { display: none; }
+        .page.active { display: block; }
+        
+        table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 15px; overflow: hidden; margin-top: 10px; }
+        td, th { padding: 12px; border-bottom: 1px solid var(--border); font-size: 0.85rem; text-align: left; }
+        tr.total-row { background: var(--primary); color: white; font-weight: bold; }
+
+        .student-checklist { max-height: 140px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; background: var(--bg); }
+        .checklist-item { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
+        .action-btn { width: auto; padding: 6px 10px; font-size: 0.75rem; margin: 2px; }
+        
+        .backup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+        .danger-zone { border: 1px solid var(--timer); padding: 10px; border-radius: 10px; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="activityNudge">👋 It's been 3 days! Ready to log some service?</div>
+
+    <div class="auth-bar">
+        <div id="userInfo" style="display: none; align-items: center; gap: 10px;">
+            <span id="userName" style="font-weight: bold; font-size: 0.8rem; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></span>
+            <button id="logoutBtn">Logout</button>
+        </div>
+        <button id="loginBtn">Login with Google</button>
+        <button id="themeToggle" style="background:none; border:none; color:var(--text); font-size:1.2rem; width: auto; padding: 0;">🌓</button>
+    </div>
+
+    <div style="display:flex; gap:10px; margin-bottom:15px;">
+        <select id="selMonth" style="margin:0;"></select>
+        <select id="selYear" style="margin:0;"></select>
+    </div>
+
+    <div id="workPage" class="page active">
+        <div class="goal-container">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                <span style="font-weight: 800; font-size: 0.9rem;">MONTHLY GOAL</span>
+                <input type="number" id="goalInput" placeholder="Set Goal" style="width: 70px; margin: 0; padding: 5px;" onchange="updateGoal()">
+            </div>
+            <div class="goal-quick-btns">
+                <button class="q-btn" onclick="setQuickGoal(15)">15h</button>
+                <button class="q-btn" onclick="setQuickGoal(30)">30h</button>
+                <button class="q-btn" onclick="setQuickGoal(50)">50h</button>
+                <button class="q-btn" onclick="setQuickGoal(0)">0</button>
+            </div>
+            <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+            <div class="goal-stats">
+                <span id="goalRemaining">Left: 0h</span>
+                <span id="goalDaily">Daily: 0h</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="timer-display" id="display">00:00:00</div>
+            <div class="timer-controls">
+                <button id="startBtn" style="background:var(--success)">Start</button>
+                <button id="stopBtn" style="background:var(--timer)" disabled>Stop</button>
+                <button id="resetTimerBtn" style="background:var(--border); color:var(--text)">Clear</button>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div><span id="totalH" style="font-size:1.5rem; font-weight:800;">0</span><br><small>HOURS</small></div>
+            <div><span id="totalB" style="font-size:1.5rem; font-weight:800;">0</span><br><small>STUDIES</small></div>
+        </div>
+        
+        <button id="shareReportBtn" style="background:var(--sms); margin-bottom: 20px;">📤 Share Monthly Report</button>
+
+        <div class="card">
+            <input type="date" id="workDate">
+            <input type="number" step="0.1" id="workHrs" placeholder="Hours (e.g. 1.5)">
+            <textarea id="workNotes" placeholder="Notes/Topic..." rows="2"></textarea>
+            <div class="student-checklist">
+                <small style="color:var(--primary); font-weight:bold;">Select Students:</small>
+                <div id="checklistContent"></div>
+            </div>
+            <button id="addWorkBtn" style="background:var(--primary)">Log Entry</button>
+        </div>
+        <table><tbody id="workTableBody"></tbody></table>
+    </div>
+
+    <div id="dirPage" class="page">
+        <div class="card">
+            <h3>Student Directory</h3>
+            <input type="text" id="dirName" placeholder="Name">
+            <input type="tel" id="dirPhone" placeholder="Phone">
+            <input type="text" id="dirAddress" placeholder="Address">
+            <small>Next Visit Date:</small>
+            <input type="date" id="dirNextVisit">
+            <button id="addDirBtn" style="background:var(--student)">Add Student</button>
+        </div>
+        <table><tbody id="dirTableBody"></tbody></table>
+    </div>
+
+    <div id="summaryPage" class="page">
+        <div class="card">
+            <h3>Service Progress Chart</h3>
+            <div class="chart-container" id="ultraChart"></div>
+            <h3>Yearly Overview</h3>
+            <p>Check the Service Year (Sept-Aug) to see your pioneer progress.</p>
+            <h4 id="calendarYearTitle">Calendar Year</h4>
+            <table>
+                <thead><tr><th>Month</th><th>Hrs</th><th>B/S</th></tr></thead>
+                <tbody id="yearlyTableBody"></tbody>
+            </table>
+            <br>
+            <h4 id="serviceYearTitle">Service Year</h4>
+            <table>
+                <thead><tr><th>Month</th><th>Hrs</th><th>B/S</th></tr></thead>
+                <tbody id="serviceYearTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="htuPage" class="page">
+        <div class="card">
+            <h3>💾 Data Management</h3>
+            <p>Save your logs to a file or restore from a backup.</p>
+            <div class="backup-grid">
+                <button id="exportBtn" onclick="exportData()" style="background:var(--success)">Export Backup</button>
+                <button onclick="document.getElementById('importFile').click()" style="background:var(--primary)">Import Backup</button>
+            </div>
+            <input type="file" id="importFile" style="display:none" onchange="importData(event)">
+            
+            <div class="danger-zone">
+                <small style="color:var(--timer); font-weight:bold;">DANGER ZONE</small>
+                <button onclick="clearAllData()" style="background:var(--timer); margin-top:10px;">Clear All Local Data</button>
+            </div>
+        </div>
+    </div>
+
+    <nav class="nav-bar">
+        <button class="nav-btn active" data-page="work">📊<span>Work</span></button>
+        <button class="nav-btn" data-page="dir">📖<span>Dir</span></button>
+        <button class="nav-btn" data-page="summary">🗓️<span>Yearly</span></button>
+        <button class="nav-btn" data-page="htu">⚙️<span>Settings</span></button>
+    </nav>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
+    import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyD6DnygmsMO4xpCI0p2K2NGn5_6IBmVf4g",
+        authDomain: "ministry-master-ultra.firebaseapp.com",
+        projectId: "ministry-master-ultra",
+        storageBucket: "ministry-master-ultra.firebasestorage.app",
+        messagingSenderId: "368678433764",
+        appId: "1:368678433764:web:e81061d25e1c2e573f4df1"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    let startTime, elapsedTime = 0, timerInterval, currentUser = null;
+    const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+    onAuthStateChanged(auth, (user) => {
+        currentUser = user;
+        document.getElementById('loginBtn').style.display = user ? 'none' : 'block';
+        document.getElementById('userInfo').style.display = user ? 'flex' : 'none';
+        if(user) { document.getElementById('userName').innerText = user.displayName; loadMonthlyData(); loadDir(); }
+    });
+
+    document.getElementById('loginBtn').onclick = async () => { try { await signInWithPopup(auth, provider); } catch (e) { console.error(e); } };
+    document.getElementById('logoutBtn').onclick = () => signOut(auth).then(() => location.reload());
+
+    function initPersistentTimer() {
+        const saved = JSON.parse(localStorage.getItem('ultra_timer_state'));
+        if (saved && saved.running) {
+            startTime = saved.startTime;
+            timerInterval = setInterval(updateDisplay, 1000);
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+        }
+    }
+
+    function updateDisplay() {
+        let diff = (Date.now() - startTime) / 1000;
+        let h = Math.floor(diff/3600), m = Math.floor((diff%3600)/60), s = Math.floor(diff%60);
+        document.getElementById("display").innerText = `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+        localStorage.setItem('ultra_timer_state', JSON.stringify({startTime, running: true}));
+    }
+
+    document.getElementById('startBtn').onclick = () => { 
+        startTime = Date.now() - elapsedTime; 
+        timerInterval = setInterval(updateDisplay, 1000); 
+        document.getElementById('startBtn').disabled = true; 
+        document.getElementById('stopBtn').disabled = false; 
+    };
+
+    document.getElementById('stopBtn').onclick = () => { 
+        clearInterval(timerInterval); 
+        elapsedTime = Date.now() - startTime; 
+        document.getElementById('workHrs').value = (elapsedTime/3600000).toFixed(1); 
+        document.getElementById('startBtn').disabled = false; 
+        document.getElementById('stopBtn').disabled = true; 
+        localStorage.removeItem('ultra_timer_state');
+    };
+
+    document.getElementById('resetTimerBtn').onclick = () => { 
+        clearInterval(timerInterval); 
+        elapsedTime = 0; 
+        document.getElementById("display").innerText = "00:00:00"; 
+        localStorage.removeItem('ultra_timer_state');
+    };
+
+    window.exportData = () => {
+        const backup = {};
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            backup[key] = localStorage.getItem(key);
+        }
+        const blob = new Blob([JSON.stringify(backup)], {type: 'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `ministry_backup_${new Date().toISOString().split('T')[0]}.json`;
+        a.click();
+    };
+
+    window.importData = (event) => {
+        const file = event.target.files[0];
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const data = JSON.parse(e.target.result);
+            Object.keys(data).forEach(key => localStorage.setItem(key, data[key]));
+            alert("Import successful! Reloading...");
+            location.reload();
+        };
+        reader.readAsText(file);
+    };
+
+    window.clearAllData = () => {
+        if(confirm("Are you sure? This will delete all local records. (Cloud data remains if logged in).")) {
+            localStorage.clear();
+            location.reload();
+        }
+    };
+
+    const themeToggle = document.getElementById('themeToggle');
+    window.toggleDark = () => {
+        document.body.classList.toggle('dark-mode');
+        localStorage.setItem('theme', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+    };
+    themeToggle.onclick = toggleDark;
+
+    window.setQuickGoal = (val) => { document.getElementById('goalInput').value = val; updateGoal(); };
+    window.updateGoal = () => {
+        const goal = parseFloat(document.getElementById('goalInput').value) || 0;
+        const current = parseFloat(document.getElementById('totalH').innerText) || 0;
+        localStorage.setItem('user_goal', goal);
+        const percent = goal > 0 ? Math.min((current/goal)*100, 100) : 0;
+        document.getElementById('progressFill').style.width = percent + '%';
+        const remaining = Math.max(goal - current, 0);
+        document.getElementById('goalRemaining').innerText = `Left: ${remaining.toFixed(1)}h`;
+        const now = new Date();
+        const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        const daysLeft = (daysInMonth - now.getDate()) + 1;
+        document.getElementById('goalDaily').innerText = `Daily: ${(remaining/daysLeft).toFixed(1)}h`;
+    };
+
+    document.getElementById('shareReportBtn').onclick = () => {
+        const month = MONTHS[document.getElementById('selMonth').value], year = document.getElementById('selYear').value;
+        const report = `📢 Ministry Report: ${month} ${year}\n⏱ Hours: ${document.getElementById('totalH').innerText}\n📚 Studies: ${document.getElementById('totalB').innerText}`;
+        if (navigator.share) navigator.share({ title: 'Report', text: report });
+        else window.location.href = `sms:?body=${encodeURIComponent(report)}`;
+    };
+
+    async function loadDir() {
+        let s = JSON.parse(localStorage.getItem('u_dir') || '[]');
+        if (currentUser) {
+            const snap = await getDoc(doc(db, "users", currentUser.uid, "data", "directory"));
+            if (snap.exists()) s = snap.data().students;
+        }
+        
+        const today = new Date().toISOString().split('T')[0];
+
+        document.getElementById('dirTableBody').innerHTML = s.map((x, i) => {
+            const isOverdue = x.v && x.v < today;
+            return `
+            <tr>
+                <td>
+                    <b style="color: ${isOverdue ? 'var(--timer)' : 'inherit'}">${x.n}</b><br>
+                    <small>${x.a || 'No Address'}</small><br>
+                    <small style="color:var(--primary)">${x.p || ''}</small><br>
+                    <i style="font-size: 0.8rem; color: #64748b;">${x.note ? '📝 ' + x.note : ''}</i>
+                </td>
+                <td style="text-align:right; white-space: nowrap;">
+                    ${x.a ? `<button onclick="window.open('https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.a)}', '_blank')" class="action-btn" style="background:var(--warning)">🗺️</button>` : ''}
+                    ${x.p ? `<button onclick="location.href='tel:${x.p}'" class="action-btn" style="background:var(--success)">📞</button>` : ''}
+                    <button onclick="delDir(${i})" class="action-btn" style="background:var(--timer)">✕</button>
+                </td>
+            </tr>`;
+        }).join('');
+        
+        document.getElementById('checklistContent').innerHTML = s.map(x => `<div class="checklist-item"><label><input type="checkbox" name="studentCheck" value="${x.n}"> ${x.n}</label></div>`).join('');
+    }
+
+    document.getElementById('addDirBtn').onclick = async () => {
+        const n = document.getElementById('dirName').value;
+        const p = document.getElementById('dirPhone').value;
+        const a = document.getElementById('dirAddress').value;
+        const v = document.getElementById('dirNextVisit').value;
+        const note = prompt("Add a brief note for this student:") || "";
+
+        if(!n) return alert("Enter Name");
+        let s = JSON.parse(localStorage.getItem('u_dir') || '[]');
+        s.push({n, p, a, v, note}); 
+        localStorage.setItem('u_dir', JSON.stringify(s));
+        
+        if (currentUser) await setDoc(doc(db, "users", currentUser.uid, "data", "directory"), { students: s });
+        
+        document.getElementById('dirName').value = '';
+        document.getElementById('dirPhone').value = '';
+        document.getElementById('dirAddress').value = '';
+        document.getElementById('dirNextVisit').value = '';
+        loadDir();
+    };
+
+    window.delDir = async (i) => { let s = JSON.parse(localStorage.getItem('u_dir')); s.splice(i,1); localStorage.setItem('u_dir', JSON.stringify(s)); if(currentUser) await setDoc(doc(db, "users", currentUser.uid, "data", "directory"), { students: s }); loadDir(); };
+
+    async function loadMonthlyData() {
+        const m = document.getElementById('selMonth').value, y = document.getElementById('selYear').value, key = `work_${y}_${m}`;
+        let data = JSON.parse(localStorage.getItem(key) || '[]');
+        if (currentUser) { const snap = await getDoc(doc(db, "users", currentUser.uid, "reports", key)); if (snap.exists()) data = snap.data().entries; }
+        const tbody = document.getElementById('workTableBody'); tbody.innerHTML = '';
+        let totalH = 0, uniqueS = new Set();
+        data.forEach((x, idx) => {
+            totalH += parseFloat(x.h || 0);
+            if(x.studentArray) x.studentArray.forEach(s => uniqueS.add(s));
+            tbody.insertRow().innerHTML = `<td>${x.d}<br><small>${x.n || ''}</small></td><td>${x.h}h</td><td>${x.s}</td><td><button onclick="deleteEntry('${key}',${idx})" style="background:red; width:auto; padding:5px 10px;">✕</button></td>`;
+        });
+        document.getElementById('totalH').innerText = totalH.toFixed(1);
+        document.getElementById('totalB').innerText = uniqueS.size;
+        updateGoal(); updateYearlySummary(y);
+    }
+
+    document.getElementById('addWorkBtn').onclick = async () => {
+        const d = document.getElementById('workDate').value, h = document.getElementById('workHrs').value || 0;
+        const checks = document.querySelectorAll('input[name="studentCheck"]:checked'), names = Array.from(checks).map(c => c.value);
+        if(!d) return alert("Select Date");
+        const parts = d.split('-'), key = `work_${parts[0]}_${parseInt(parts[1]) - 1}`;
+        let data = JSON.parse(localStorage.getItem(key) || '[]');
+        data.push({ d, h, s: names.join(', ') || 'General', studentArray: names });
+        localStorage.setItem(key, JSON.stringify(data));
+        localStorage.setItem('ultra_last_active', new Date().toISOString());
+        if (currentUser) await setDoc(doc(db, "users", currentUser.uid, "reports", key), { entries: data });
+        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+        loadMonthlyData();
+    };
+
+    window.deleteEntry = async (key, idx) => {
+        let data = JSON.parse(localStorage.getItem(key)); data.splice(idx,1);
+        localStorage.setItem(key, JSON.stringify(data));
+        if(currentUser) await setDoc(doc(db, "users", currentUser.uid, "reports", key), { entries: data });
+        loadMonthlyData();
+    };
+
+    function updateYearlySummary(year) {
+        const tbody = document.getElementById('yearlyTableBody'); tbody.innerHTML = '';
+        const chart = document.getElementById('ultraChart'); chart.innerHTML = '';
+        let yrH = 0; let monthlyData = [];
+        for (let i=0; i<12; i++) {
+            let data = JSON.parse(localStorage.getItem(`work_${year}_${i}`) || '[]');
+            let mH = 0, mS = new Set();
+            data.forEach(e => { mH += parseFloat(e.h); if(e.studentArray) e.studentArray.forEach(s => mS.add(s)); });
+            tbody.insertRow().innerHTML = `<td>${MONTHS[i]}</td><td>${mH.toFixed(1)}</td><td>${mS.size}</td>`;
+            yrH += mH; monthlyData.push(mH);
+        }
+        tbody.insertRow().innerHTML = `<tr class="total-row"><td>TOTAL</td><td>${yrH.toFixed(1)}</td><td>-</td></tr>`;
+        const maxVal = Math.max(...monthlyData, 50);
+        monthlyData.forEach(h => {
+            const bar = document.createElement('div'); bar.className = 'chart-bar';
+            bar.style.height = (h/maxVal * 100) + '%'; chart.appendChild(bar);
+        });
+        const stbody = document.getElementById('serviceYearTableBody'); stbody.innerHTML = '';
+        let svH = 0;
+        [8,9,10,11,0,1,2,3,4,5,6,7].forEach(mIdx => {
+            let y = (mIdx >= 8) ? year - 1 : year;
+            let data = JSON.parse(localStorage.getItem(`work_${y}_${mIdx}`) || '[]');
+            let mH = 0, mS = new Set();
+            data.forEach(e => { mH += parseFloat(e.h); if(e.studentArray) e.studentArray.forEach(s => mS.add(s)); });
+            stbody.insertRow().innerHTML = `<td>${MONTHS[mIdx]}</td><td>${mH.toFixed(1)}</td><td>${mS.size}</td>`;
+            svH += mH;
+        });
+        stbody.insertRow().innerHTML = `<tr class="total-row"><td>TOTAL</td><td>${svH.toFixed(1)}</td><td>-</td></tr>`;
+    }
+
+    function checkSystemStatus() {
+        const now = new Date();
+        const lastActive = localStorage.getItem('ultra_last_active');
+        
+        // 1. Activity Nudge (3-day absence)
+        if (lastActive) {
+            const diffDays = (now - new Date(lastActive)) / (1000 * 60 * 60 * 24);
+            if (diffDays >= 3) document.getElementById('activityNudge').style.display = 'block';
+        }
+
+        // 2. Monthly Backup Reminder Logic
+        const lastDayOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        const isEndOfMonth = now.getDate() >= (lastDayOfMonth - 1); 
+
+        if (isEndOfMonth) {
+            const exportBtn = document.getElementById('exportBtn');
+            const settingsNav = document.querySelector('.nav-btn[data-page="htu"]');
+            
+            exportBtn.style.background = "var(--warning)";
+            exportBtn.style.border = "2px solid white";
+            exportBtn.innerHTML = "📥 Backup Recommended!";
+            
+            settingsNav.style.color = "var(--timer)";
+            settingsNav.querySelector('span').innerHTML = "Settings 🔴";
+        }
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.onclick = () => {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(btn.dataset.page + 'Page').classList.add('active');
+            btn.classList.add('active');
+        };
+    });
+
+    window.onload = () => {
+        const now = new Date(), mS = document.getElementById('selMonth'), yS = document.getElementById('selYear');
+        MONTHS.forEach((m, i) => mS.add(new Option(m, i)));
+        [now.getFullYear()-1, now.getFullYear(), now.getFullYear()+1].forEach(y => yS.add(new Option(y, y)));
+        mS.value = now.getMonth(); yS.value = now.getFullYear();
+        document.getElementById('workDate').valueAsDate = now;
+        if(localStorage.getItem('theme') === 'dark') document.body.classList.add('dark-mode');
+        document.getElementById('goalInput').value = localStorage.getItem('user_goal') || 0;
+        initPersistentTimer(); loadDir(); loadMonthlyData(); checkSystemStatus();
+        mS.onchange = loadMonthlyData; yS.onchange = loadMonthlyData;
+    };
+
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js')
+          .then(() => console.log("Ultra Offline Mode Active"));
+    }
+</script>
+</body>
+</html>
